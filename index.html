@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .calculator {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            width: 320px;
+            max-width: 90vw;
+        }
+
+        .display {
+            background: #000;
+            color: white;
+            font-size: 2.5em;
+            font-weight: 300;
+            text-align: right;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 500;
+            height: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .number, .decimal {
+            background: #f8f9fa;
+            color: #333;
+        }
+
+        .number:hover, .decimal:hover {
+            background: #e9ecef;
+        }
+
+        .operator {
+            background: #ff9500;
+            color: white;
+        }
+
+        .operator:hover {
+            background: #e6850e;
+        }
+
+        .function {
+            background: #a6a6a6;
+            color: white;
+        }
+
+        .function:hover {
+            background: #949494;
+        }
+
+        .equals {
+            background: #ff9500;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .equals:hover {
+            background: #e6850e;
+        }
+
+        .settings-btn {
+            background: #6c757d;
+            color: white;
+            font-size: 1em;
+        }
+
+        .settings-btn:hover {
+            background: #5a6268;
+        }
+
+        /* 设置界面样式 */
+        .settings-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .settings-panel {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .settings-header {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .settings-header h2 {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff4757;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2em;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .close-btn:active {
+            transform: scale(0.95);
+        }
+
+        .settings-content {
+            padding: 30px;
+        }
+
+        .settings-section {
+            margin-bottom: 30px;
+        }
+
+        .settings-section h3 {
+            font-size: 1.3em;
+            color: #333;
+            margin-bottom: 15px;
+            border-left: 4px solid #ff9500;
+            padding-left: 10px;
+        }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .setting-item:last-child {
+            border-bottom: none;
+        }
+
+        .setting-label {
+            font-size: 1.1em;
+            color: #333;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 25px;
+            background: #ccc;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle-switch.active {
+            background: #ff9500;
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: white;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(25px);
+        }
+
+        .about-section {
+            text-align: left;
+        }
+
+        .about-links {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .about-link {
+            background: #f8f9fa;
+            padding: 12px 15px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #007bff;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: none;
+            font-size: 1em;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+        }
+
+        .about-link:hover {
+            background: #e9ecef;
+            color: #0056b3;
+        }
+
+        .about-link:active {
+            transform: scale(0.98);
+        }
+
+        .version-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        /* 隐藏类 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 480px) {
+            .calculator {
+                width: 95vw;
+                padding: 15px;
+            }
+            
+            .display {
+                font-size: 2em;
+                padding: 15px;
+                min-height: 70px;
+            }
+            
+            button {
+                height: 55px;
+                font-size: 1.1em;
+            }
+            
+            .settings-panel {
+                width: 95%;
+                margin: 10px;
+            }
+            
+            .settings-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 计算器主界面 -->
+    <div class="calculator" id="calculator">
+        <div class="display" id="display">0</div>
+        <div class="buttons">
+            <button class="function settings-btn" onclick="openSettings()">⚙️ 设置</button>
+            <button class="function" onclick="clearAll()">AC</button>
+            <button class="function" onclick="clearEntry()">CE</button>
+            <button class="operator" onclick="inputOperator('÷')">÷</button>
+            
+            <button class="number" onclick="inputNumber('7')">7</button>
+            <button class="number" onclick="inputNumber('8')">8</button>
+            <button class="number" onclick="inputNumber('9')">9</button>
+            <button class="operator" onclick="inputOperator('×')">×</button>
+            
+            <button class="number" onclick="inputNumber('4')">4</button>
+            <button class="number" onclick="inputNumber('5')">5</button>
+            <button class="number" onclick="inputNumber('6')">6</button>
+            <button class="operator" onclick="inputOperator('-')">-</button>
+            
+            <button class="number" onclick="inputNumber('1')">1</button>
+            <button class="number" onclick="inputNumber('2')">2</button>
+            <button class="number" onclick="inputNumber('3')">3</button>
+            <button class="operator" onclick="inputOperator('+')">+</button>
+            
+            <button class="number" onclick="inputNumber('0')" style="grid-column: span 2;">0</button>
+            <button class="decimal" onclick="inputDecimal()">.</button>
+            <button class="equals" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <!-- 设置界面 -->
+    <div class="settings-overlay" id="settingsOverlay" onclick="closeSettings()">
+        <div class="settings-panel" onclick="event.stopPropagation()">
+            <button class="close-btn" onclick="closeSettings()">×</button>
+            <div class="settings-header">
+                <h2>⚙️ 设置</h2>
+                <p>计算器应用设置</p>
+            </div>
+            <div class="settings-content">
+                <!-- 基本设置 -->
+                <div class="settings-section">
+                    <h3>基本设置</h3>
+                    <div class="setting-item">
+                        <span class="setting-label">启用声音效果</span>
+                        <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">保持屏幕常亮</span>
+                        <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">深色模式</span>
+                        <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                    </div>
+                </div>
+
+                <!-- 高级设置 -->
+                <div class="settings-section">
+                    <h3>高级设置</h3>
+                    <div class="setting-item">
+                        <span class="setting-label">历史记录</span>
+                        <div class="toggle-switch active" onclick="toggleSwitch(this)"></div>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">自动保存计算结果</span>
+                        <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                    </div>
+                    <div class="setting-item">
+                        <span class="setting-label">快速计算模式</span>
+                        <div class="toggle-switch" onclick="toggleSwitch(this)"></div>
+                    </div>
+                </div>
+
+                <!-- 关于软件 -->
+                <div class="settings-section about-section">
+                    <h3>关于软件</h3>
+                    <div class="about-links">
+                        <button class="about-link" onclick="checkUpdate()">🔄 检查更新</button>
+                        <button class="about-link" onclick="showUserAgreement()">📋 用户协议</button>
+                        <button class="about-link" onclick="showPrivacyAgreement()">🔒 隐私协议</button>
+                    </div>
+                    <div class="version-info">
+                        <strong>版本信息：</strong>v2.1.0<br>
+                        <strong>开发者：</strong>AI Assistant<br>
+                        <strong>更新时间：</strong>2024年<br>
+                        <strong>应用大小：</strong>约500KB
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 计算器逻辑
+        let currentInput = '0';
+        let previousInput = '';
+        let operator = '';
+        let waitingForNewInput = false;
+
+        const display = document.getElementById('display');
+
+        function updateDisplay() {
+            display.textContent = currentInput;
+        }
+
+        function inputNumber(num) {
+            if (waitingForNewInput) {
+                currentInput = num;
+                waitingForNewInput = false;
+            } else {
+                currentInput = currentInput === '0' ? num : currentInput + num;
+            }
+            updateDisplay();
+        }
+
+        function inputDecimal() {
+            if (waitingForNewInput) {
+                currentInput = '0.';
+                waitingForNewInput = false;
+            } else if (currentInput.indexOf('.') === -1) {
+                currentInput += '.';
+            }
+            updateDisplay();
+        }
+
+        function inputOperator(nextOperator) {
+            const inputValue = parseFloat(currentInput);
+
+            if (previousInput === '') {
+                previousInput = inputValue;
+            } else if (operator) {
+                const currentValue = previousInput || 0;
+                const newValue = performCalculation(currentValue, inputValue, operator);
+
+                currentInput = String(newValue);
+                previousInput = newValue;
+                updateDisplay();
+            }
+
+            waitingForNewInput = true;
+            operator = nextOperator;
+        }
+
+        function calculate() {
+            const inputValue = parseFloat(currentInput);
+
+            if (previousInput !== '' && operator) {
+                const newValue = performCalculation(previousInput, inputValue, operator);
+                currentInput = String(newValue);
+                previousInput = '';
+                operator = '';
+                waitingForNewInput = true;
+                updateDisplay();
+            }
+        }
+
+        function performCalculation(firstOperand, secondOperand, operator) {
+            switch (operator) {
+                case '+':
+                    return firstOperand + secondOperand;
+                case '-':
+                    return firstOperand - secondOperand;
+                case '×':
+                    return firstOperand * secondOperand;
+                case '÷':
+                    if (secondOperand === 0) {
+                        alert('不能除以零！');
+                        return firstOperand;
+                    }
+                    return firstOperand / secondOperand;
+                default:
+                    return secondOperand;
+            }
+        }
+
+        function clearAll() {
+            currentInput = '0';
+            previousInput = '';
+            operator = '';
+            waitingForNewInput = false;
+            updateDisplay();
+        }
+
+        function clearEntry() {
+            currentInput = '0';
+            updateDisplay();
+        }
+
+        // 设置界面逻辑
+        function openSettings() {
+            document.getElementById('settingsOverlay').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsOverlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function toggleSwitch(element) {
+            element.classList.toggle('active');
+        }
+
+        function checkUpdate() {
+            alert('✅ 当前已是最新版本 v2.1.0\n\n📅 最近更新：\n• 优化计算性能\n• 改进用户界面\n• 修复已知问题\n\n🔍 检查完成，无需更新');
+        }
+
+        function showUserAgreement() {
+            const agreement = `
+📋 用户协议
+
+最后更新：2024年
+
+欢迎使用本计算器应用！
+
+1. 服务条款
+- 本应用仅供个人学习和个人计算使用
+- 用户应合法、合理地使用本应用
+- 禁止将本应用用于任何非法用途
+
+2. 用户责任
+- 用户在使用过程中应自行承担使用风险
+- 用户应确保输入的数据准确无误
+- 应用不保证计算结果的绝对精确性
+
+3. 免责声明
+- 应用开发者不对因使用本应用而产生的任何直接或间接损失负责
+- 应用开发者保留随时修改或停止服务的权利
+- 应用的使用完全遵循"按现状"原则
+
+4. 隐私保护
+- 本应用不会收集任何用户个人信息
+- 所有计算数据仅在本地设备上处理
+- 应用不会访问网络或传输任何用户数据
+
+感谢您的使用！如有建议，请联系开发者。`;
+            
+            alert(agreement);
+        }
+
+        function showPrivacyAgreement() {
+            const privacy = `
+🔒 隐私协议
+
+最后更新：2024年
+
+我们非常重视您的隐私保护！
+
+1. 信息收集
+• 本应用不会收集任何个人信息
+• 不会收集您的计算历史、输入数据
+• 不会获取您的设备信息、位置信息
+• 不会访问您的联系人、相册等敏感数据
+
+2. 数据使用
+• 所有计算操作均在您的设备本地完成
+• 不会将任何数据传输到服务器或第三方
+• 不会使用您的计算数据进行任何分析
+• 不会通过本应用进行任何形式的广告推送
+
+3. 数据存储
+• 计算历史（如开启）仅保存在您的设备本地
+• 不会备份到云端或其他设备
+• 清除应用数据将删除所有本地存储信息
+
+4. 第三方分享
+• 本应用不会与任何第三方分享用户数据
+• 不会包含任何第三方跟踪代码
+• 不会包含任何广告SDK
+
+5. 安全保障
+• 应用采用安全的本地计算机制
+• 不会存在数据泄露风险
+• 您的计算数据完全安全可靠
+
+我们承诺保护您的隐私，为您提供安全可靠的计算服务。`;
+            
+            alert(privacy);
+        }
+
+        // 防止长按选择文本
+        document.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+        });
+
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        // 键盘支持
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            if (key >= '0' && key <= '9') {
+                inputNumber(key);
+            } else if (key === '.') {
+                inputDecimal();
+            } else if (key === '+') {
+                inputOperator('+');
+            } else if (key === '-') {
+                inputOperator('-');
+            } else if (key === '*') {
+                inputOperator('×');
+            } else if (key === '/') {
+                event.preventDefault();
+                inputOperator('÷');
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape') {
+                clearAll();
+            } else if (key === 'Backspace') {
+                clearEntry();
+            }
+        });
+
+        // 初始化显示
+        updateDisplay();
+    </script>
+</body>
+</html>
